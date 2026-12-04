@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Nota 100% Marketplace</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+/* Plano: tema único escuro (grafite + azul vibrante). Resultado em destaque à esquerda, dados à direita; explicações aparecem ao passar o mouse ou tocar no "?". */
+:root{color-scheme:dark;--bg:#13161C;--surface:#1B2029;--surface2:#232A36;--ink:#F2F5F9;--muted:#9AA7B8;--line:#2F3848;--accent:#4C8DFF;--accent-strong:#1A5FE8;--bad:#FF8A80;--good:#6FDDA3;--warn:#FFC53D;--tt-bg:#0B0E13;--tt-ink:#F2F5F9;
+--font:'Poppins','Trebuchet MS',Arial,sans-serif}
+:root[data-mode="light"]{color-scheme:light;--bg:#F3F5F9;--surface:#FFFFFF;--surface2:#EEF2F7;--ink:#13161C;--muted:#55627A;--line:#D5DBE5;--accent:#1A5FE8;--bad:#B3261E;--good:#177245;--warn:#8A5A00;--tt-bg:#13161C;--tt-ink:#F2F5F9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5}
+h1,h2{text-wrap:balance;margin:0;font-weight:700}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 16px 48px;display:flex;flex-direction:column;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.num{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tip{position:relative}
+.q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font:600 12px var(--font);cursor:help;padding:0;margin-left:6px;vertical-align:middle}
+.tt{display:none;position:absolute;z-index:20;top:100%;left:0;margin-top:8px;width:min(300px,78vw);background:var(--tt-bg);color:var(--tt-ink);border:1px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:13px;font-weight:400;line-height:1.45;letter-spacing:0;text-transform:none;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.tip:hover>.tt,.tip:focus-within>.tt{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.head{padding:8px 0 4px}
+.head .top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0 0 14px}
+.mode{font:600 13px var(--font);color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.mode:hover{border-color:var(--accent)}
+.head .tag{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:4px 12px;margin:0}
+.head h1{font-size:clamp(30px,5vw,48px);line-height:1.1}
+.head h1 span{color:var(--accent)}
+.head p{margin:12px 0 0;color:var(--muted);max-width:62ch}
+</style>
+<header class="head">
+<div class="top"><p class="tag">Marketplace 2027</p><button type="button" class="mode" id="mode" aria-pressed="false">Modo claro</button></div>
+<h1>A nota vai sair com 100% do valor. <span>Quanto o seu preço precisa subir?</span></h1>
+<p>Coloque os números da sua operação e veja, na hora, o reajuste necessário para manter o lucro de hoje. Passe o mouse ou toque no <b>?</b> para entender cada número.</p>
+</header>
+
+<style>
+.cols{display:grid;grid-template-columns:1fr;gap:20px}
+@media (min-width:860px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
+.result{background:linear-gradient(135deg,#1A5FE8 0%,#0E3FA8 100%);color:#FFFFFF;border-radius:14px;padding:26px;cursor:help}
+.result .label{font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0}
+.result .big{font-weight:700;font-size:clamp(64px,13vw,96px);line-height:1;margin:10px 0 14px}
+.result .txt{margin:0;font-size:16px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:help;transition:border-color .15s}
+.tile:hover,.tile:focus-within{border-color:var(--accent)}
+.tile .tt,.result .tt,.need .tt{left:0;right:0;width:auto}
+.need{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-end;background:var(--surface);border:1.5px solid var(--accent);border-radius:14px;padding:16px;margin-top:16px;cursor:help}
+.need .k{font-size:13px;color:var(--muted);margin:0}
+.need .v{font-weight:700;font-size:32px;margin:2px 0 0;color:var(--accent)}
+.need .v2{font-weight:700;font-size:20px;margin:2px 0 0}
+.tiles{margin-top:12px!important}
+.tile .k{font-size:13px;color:var(--muted);margin:0}
+.tile .v{font-weight:700;font-size:24px;margin:2px 0 0}
+.tile .s{font-size:13px;margin:4px 0 0;color:var(--muted)}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;border:1.5px solid currentColor}
+.pill.bad{color:var(--bad)}
+.pill.good{color:var(--good)}
+.warn{display:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:14px;padding:14px;margin-top:12px;background:var(--surface)}
+</style>
+<div class="cols">
+<section aria-live="polite">
+<div class="result tip" tabindex="0">
+<p class="label">Reajuste necessário no preço</p>
+<p class="big num" id="r-big"></p>
+<p class="txt" id="r-txt"></p>
+<span class="tt" role="tooltip">É o aumento que mantém o seu lucro depois de pagar imposto sobre o valor cheio da venda. Cada real de aumento também paga imposto e comissão, por isso o percentual é maior que a diferença de imposto.</span>
+</div>
+<div class="warn" id="warn" role="alert"></div>
+<div class="need tip" tabindex="0"><div><p class="k">Faturamento necessário em 2027</p><p class="v num" id="t-fat-need"></p></div><div class="r"><p class="k">Lucro com esse faturamento</p><p class="v2 num" id="t-lucro-need"></p></div><span class="tt" role="tooltip">Quanto você precisa vender por mês, com a mesma quantidade e o preço reajustado, para chegar ao lucro escolhido pagando imposto sobre 100% da nota.</span></div>
+<div class="tiles">
+<div class="tile tip" tabindex="0"><p class="k">Imposto hoje</p><p class="v num" id="t-imp-hoje"></p><p class="s num" id="t-imp-hoje-s"></p><span class="tt" role="tooltip">A alíquota aplicada só sobre a parte da venda que sai na nota hoje.</span></div>
+<div class="tile tip" tabindex="0"><p class="k">Imposto em 2027, mesmo preço</p><p class="v num" id="t-imp-2027"></p><p class="s num" id="t-imp-2027-s"></p><span class="tt" role="tooltip">A mesma alíquota aplicada sobre 100% do valor vendido, sem mexer no preço.</span></div>
+<div class="tile tip" tabindex="0"><p class="k">Lucro hoje</p><p class="v num" id="t-lucro-hoje"></p><p class="s num" id="t-lucro-hoje-s"></p><span class="tt" role="tooltip">O que sobra do faturamento depois de mercadoria, comissão, outros custos e imposto.</span></div>
+<div class="tile tip" tabindex="0"><p class="k">Lucro em 2027, sem reajuste</p><p class="v num" id="t-lucro-2027"></p><p class="s" id="t-lucro-2027-s"></p><span class="tt" role="tooltip">O que sobraria se você mantivesse o preço atual pagando imposto sobre a nota cheia.</span></div>
+</div>
+</section>
+
+<style>
+.form h2{font-size:20px;margin-bottom:16px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label{font-weight:600;font-size:14px}
+.inp{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--surface2);overflow:hidden;transition:border-color .15s}
+.inp span{padding:0 12px;color:var(--muted);font-weight:600}
+.inp input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:18px;font-weight:500;padding:11px 12px 11px 0;font-variant-numeric:tabular-nums}
+.inp.pct input{padding-left:12px}
+.inp:focus-within{border-color:var(--accent)}
+.inp input:focus{outline:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.two .field:nth-child(2) .tt{left:auto;right:0}
+fieldset{border:0;padding:0;margin:4px 0 0}
+legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}
+fieldset .tip:focus-within>.tt{display:none}
+fieldset .tip:hover>.tt{display:block}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+.opt input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px}
+</style>
+<section class="panel form">
+<h2>Seus números do mês</h2>
+<div class="field"><div class="tip"><label for="fat">Faturamento no marketplace</label><button type="button" class="q" aria-label="O que é o faturamento no marketplace">?</button><span class="tt" role="tooltip">Tudo o que você vendeu no marketplace no mês, pelo preço real pago pelo cliente. Não é o valor que sai na nota.</span></div><div class="inp"><span>R$</span><input id="fat" type="number" inputmode="decimal" min="0" step="1000" value="150000"></div></div>
+<div class="field"><div class="tip"><label for="merc">Custo da mercadoria vendida</label><button type="button" class="q" aria-label="O que é o custo da mercadoria">?</button><span class="tt" role="tooltip">Quanto você pagou ao fornecedor pelos produtos que vendeu no mês.</span></div><div class="inp"><span>R$</span><input id="merc" type="number" inputmode="decimal" min="0" step="1000" value="75000"></div></div>
+<div class="two">
+<div class="field"><div class="tip"><label for="com">Comissão e tarifas</label><button type="button" class="q" aria-label="O que entra em comissão e tarifas">?</button><span class="tt" role="tooltip">Percentual da venda que fica com o marketplace: comissão, taxa de serviço e programas de frete.</span></div><div class="inp pct"><input id="com" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="34"><span>%</span></div></div>
+<div class="field"><div class="tip"><label for="out">Outros custos</label><button type="button" class="q" aria-label="O que entra em outros custos">?</button><span class="tt" role="tooltip">Embalagem, anúncios, frete por sua conta e outros gastos que crescem junto com a venda, em % do preço.</span></div><div class="inp pct"><input id="out" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="5"><span>%</span></div></div>
+</div>
+<div class="two">
+<div class="field"><div class="tip"><label for="aliq">Alíquota de imposto</label><button type="button" class="q" aria-label="O que é a alíquota de imposto">?</button><span class="tt" role="tooltip">Percentual de imposto sobre a venda. No Simples Nacional, é a alíquota efetiva do seu DAS.</span></div><div class="inp pct"><input id="aliq" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="10"><span>%</span></div></div>
+<div class="field"><div class="tip"><label for="decl">Valor na nota hoje</label><button type="button" class="q" aria-label="O que é o valor na nota hoje">?</button><span class="tt" role="tooltip">Quanto do preço real aparece hoje na nota fiscal. A partir de 2027 passa a ser 100%.</span></div><div class="inp pct"><input id="decl" type="number" inputmode="decimal" min="0" max="100" step="5" value="10"><span>%</span></div></div>
+</div>
+<fieldset>
+<legend>Qual lucro você quer em 2027?</legend>
+<div class="tip"><label class="opt"><input type="radio" name="meta" id="meta-margem" value="margem" checked><span>A mesma margem de lucro em %</span></label><span class="tt" role="tooltip">De cada R$ 100 vendidos, sobra a mesma quantia que sobra hoje. Exige o maior reajuste.</span></div>
+<div class="tip"><label class="opt"><input type="radio" name="meta" id="meta-reais" value="reais"><span>O mesmo lucro em reais</span></label><span class="tt" role="tooltip">No fim do mês sobra o mesmo valor em reais de hoje, mesmo com a margem em % menor. Exige um reajuste menor.</span></div>
+<div class="tip"><label class="opt"><input type="radio" name="meta" id="meta-alvo" value="alvo"><span>Um lucro que eu escolher</span></label><span class="tt" role="tooltip">Informe quanto você quer que sobre por mês. O simulador mostra o faturamento e o reajuste necessários para chegar lá.</span></div>
+<div class="field" id="alvo-wrap" hidden style="margin:8px 0 0"><label for="alvo">Lucro desejado por mês</label><div class="inp"><span>R$</span><input id="alvo" type="number" inputmode="decimal" min="0" step="500" value="15000"></div></div>
+</fieldset>
+</section>
+</div>
+
+<style>
+.tbl h2,.ex h2{font-size:20px;margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:13px;color:var(--muted);font-weight:600;border-bottom:2px solid var(--accent)}
+td:last-child,th:last-child{color:var(--accent)}
+tbody tr:hover td{background:var(--surface2)}
+tr.tot td{font-weight:600;border-bottom:0}
+tr.tot + tr.tot td{font-weight:400}
+</style>
+<section class="panel tbl">
+<h2>A conta completa</h2>
+<div class="scroll">
+<table class="num">
+<thead><tr><th>Por mês</th><th>Hoje</th><th>2027 sem reajuste</th><th>2027 com reajuste</th></tr></thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+</section>
+
+<style>
+.ex .line{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.ex .field{margin:0;flex:1;min-width:180px}
+.ex .out{flex:1;min-width:180px}
+.ex .out .k{font-size:13px;color:var(--muted);margin:0}
+.ex .out .v{font-weight:700;font-size:34px;margin:0;color:var(--accent)}
+.cta{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;border-color:var(--accent)}
+.cta h2{font-size:20px}
+.cta p{margin:4px 0 0;color:var(--muted);max-width:55ch}
+.wpp{display:inline-flex;align-items:center;gap:10px;background:#0E7A3E;color:#FFFFFF;font-weight:600;font-size:16px;text-decoration:none;padding:14px 22px;border-radius:999px}
+.wpp:hover{background:#0B6633}
+.wpp svg{width:22px;height:22px;fill:#FFFFFF}
+.foot{color:var(--muted);font-size:13px;max-width:75ch}
+.foot p{margin:0 0 6px}
+</style>
+<section class="panel ex">
+<h2>Teste com um produto</h2>
+<div class="line">
+<div class="field"><div class="tip"><label for="preco">Preço do produto hoje</label><button type="button" class="q" aria-label="Como funciona o teste com um produto">?</button><span class="tt" role="tooltip">Digite o preço de um anúncio seu. O simulador aplica o mesmo percentual de reajuste calculado acima.</span></div><div class="inp"><span>R$</span><input id="preco" type="number" inputmode="decimal" min="0" step="1" value="100"></div></div>
+<div class="out"><p class="k">Preço novo para manter o lucro</p><p class="v num" id="preco-novo"></p></div>
+</div>
+</section>
+
+<section class="panel cta">
+<div>
+<h2>Quer essa conta para a sua empresa?</h2>
+<p>A Pantax refaz a precificação produto por produto e avalia o melhor regime tributário para 2027.</p>
+</div>
+<a class="wpp" href="https://wa.me/5511915354478?text=Vim%20pela%20calculadora%20de%20precifica%C3%A7%C3%A3o%20da%20Shopee" target="_blank" rel="noopener">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>
+Falar com a Pantax no WhatsApp
+</a>
+</section>
+
+<footer class="foot">
+<p>Simulação simplificada. Considera que comissão, tarifas e outros custos são percentuais do preço e que a quantidade vendida não muda. Não inclui tarifa fixa por item, frete, devoluções nem mudança de faixa ou de regime tributário com o novo faturamento.</p>
+<p>Elaborado por Pantax Contábil. WhatsApp: (11) 91535-4478.</p>
+</footer>
+
+</div>
+
+<style>
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,8,12,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.box{background:var(--surface);border:2px solid var(--warn);border-radius:16px;padding:26px;max-width:460px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.6);animation:pop .18s ease-out}
+.box.lvl2{border-color:var(--bad)}
+@keyframes pop{from{transform:scale(.94);opacity:.4}to{transform:scale(1);opacity:1}}
+.box .kicker{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--warn);margin:0 0 8px}
+.box.lvl2 .kicker{color:var(--bad)}
+.box h2{font-size:22px;line-height:1.2}
+.box p{margin:12px 0 0;color:var(--ink);font-size:15px}
+.box .sub{color:var(--muted);font-size:13px}
+.box .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{font:600 15px var(--font);border-radius:999px;padding:12px 20px;cursor:pointer;border:1.5px solid var(--line);background:transparent;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.box .wpp{font-size:15px;padding:12px 20px}
+</style>
+<div class="modal" id="modal" hidden>
+<div class="box" id="box" role="alertdialog" aria-modal="true" aria-labelledby="m-title" aria-describedby="m-text">
+<p class="kicker" id="m-kicker"></p>
+<h2 id="m-title"></h2>
+<p id="m-text"></p>
+<p class="sub" id="m-sub"></p>
+<div class="acts">
+<a class="wpp" href="https://wa.me/5511915354478?text=Vim%20pela%20calculadora%20de%20precifica%C3%A7%C3%A3o%20da%20Shopee" target="_blank" rel="noopener">Falar com a Pantax</a>
+<button type="button" class="btn" id="m-close">Entendi</button>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+  var brl2=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2});
+  function pct(x){return (x*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%'}
+  function val(id){var v=parseFloat($(id).value);return isFinite(v)&&v>0?v:0}
+
+  function compute(){
+    var fat=val('fat'),merc=val('merc');
+    var com=Math.min(val('com'),100)/100,out=Math.min(val('out'),100)/100;
+    var aliq=Math.min(val('aliq'),100)/100,decl=Math.min(val('decl'),100)/100;
+    var v=com+out;
+    var hoje={fat:fat,merc:merc,com:fat*com,out:fat*out,imp:fat*decl*aliq};
+    hoje.lucro=fat-merc-hoje.com-hoje.out-hoje.imp;
+    hoje.margem=fat>0?hoje.lucro/fat:0;
+    var sem={fat:fat,merc:merc,com:fat*com,out:fat*out,imp:fat*aliq};
+    sem.lucro=fat-merc-sem.com-sem.out-sem.imp;
+    sem.margem=fat>0?sem.lucro/fat:0;
+    var modo=$('meta-alvo').checked?'alvo':($('meta-reais').checked?'reais':'margem');
+    var desej=val('alvo');
+    var den=modo==='margem'?1-aliq-v-hoje.margem:1-aliq-v;
+    var alvo=modo==='margem'?merc:(modo==='alvo'?merc+desej:merc+hoje.lucro);
+    var erro=null,novo=null,aumento=null;
+    if(fat<=0||merc<=0){erro='Preencha o faturamento e o custo da mercadoria com valores maiores que zero.'}
+    else if(den<=0.0001){erro='Com esses percentuais a conta não fecha: imposto, comissão, custos e lucro somam 100% ou mais do preço. Confira os valores informados.'}
+    else if(modo==='alvo'&&desej<=0){erro='Informe o lucro desejado por mês, maior que zero.'}
+    else if(alvo<=0){erro='Com esses números a operação já dá prejuízo hoje. Confira os valores informados.'}
+    else{
+      var P=alvo/den;
+      novo={fat:P,merc:merc,com:P*com,out:P*out,imp:P*aliq};
+      novo.lucro=P-merc-novo.com-novo.out-novo.imp;
+      novo.margem=novo.lucro/P;
+      aumento=P/fat-1;
+    }
+    return {hoje:hoje,sem:sem,novo:novo,aumento:aumento,erro:erro,modo:modo};
+  }
+
+  function render(){
+    var r=compute(),h=r.hoje,s=r.sem,n=r.novo;
+    var w=$('warn');
+    if(r.erro){w.style.display='block';w.textContent=r.erro;$('r-big').textContent='—';$('r-txt').textContent='Ajuste os números ao lado para ver o reajuste.';}
+    else{
+      w.style.display='none';
+      if(r.modo!=='alvo'&&r.aumento<0.0005){$('r-big').textContent='0%';$('r-txt').textContent='Você já emite a nota com o valor cheio. Nada muda no seu preço.';}
+      else{
+        $('r-big').textContent=(r.aumento>=0?'+':'−')+pct(Math.abs(r.aumento));
+        $('r-txt').textContent='O faturamento precisa ir de '+brl.format(h.fat)+' para '+brl.format(n.fat)+', vendendo a mesma quantidade, para '+(r.modo==='margem'?'manter a margem de '+pct(h.margem):(r.modo==='alvo'?'chegar ao lucro de '+brl.format(n.lucro):'manter o lucro de '+brl.format(h.lucro)))+'.';
+      }
+    }
+    $('alvo-wrap').hidden=r.modo!=='alvo';
+    $('t-fat-need').textContent=n?brl.format(n.fat):'—';
+    $('t-lucro-need').textContent=n?brl.format(n.lucro)+' ('+pct(n.margem)+')':'—';
+    $('t-imp-hoje').textContent=brl.format(h.imp);
+    $('t-imp-hoje-s').textContent=h.fat>0?pct(h.imp/h.fat)+' da venda':'';
+    $('t-imp-2027').textContent=brl.format(s.imp);
+    $('t-imp-2027-s').textContent=h.fat>0?pct(s.imp/s.fat)+' da venda':'';
+    $('t-lucro-hoje').textContent=brl.format(h.lucro);
+    $('t-lucro-hoje-s').textContent='Margem de '+pct(h.margem);
+    $('t-lucro-2027').textContent=brl.format(s.lucro);
+    var ps=$('t-lucro-2027-s');
+    if(s.lucro<0){ps.innerHTML='<span class="pill bad">Prejuízo</span>'}
+    else if(h.lucro-s.lucro>0.5){ps.innerHTML='<span class="pill bad">Margem cai para '+pct(s.margem)+'</span>'}
+    else{ps.innerHTML='<span class="pill good">Sem mudança</span>'}
+
+    var rows=[['Faturamento','fat'],['Mercadoria','merc'],['Comissão e tarifas','com'],['Outros custos','out'],['Imposto','imp']];
+    var html='';
+    rows.forEach(function(x){html+='<tr><td>'+x[0]+'</td><td>'+brl.format(h[x[1]])+'</td><td>'+brl.format(s[x[1]])+'</td><td>'+(n?brl.format(n[x[1]]):'—')+'</td></tr>'});
+    html+='<tr class="tot"><td>Lucro</td><td>'+brl.format(h.lucro)+'</td><td>'+brl.format(s.lucro)+'</td><td>'+(n?brl.format(n.lucro):'—')+'</td></tr>';
+    html+='<tr class="tot"><td>Margem</td><td>'+pct(h.margem)+'</td><td>'+pct(s.margem)+'</td><td>'+(n?pct(n.margem):'—')+'</td></tr>';
+    $('tbody').innerHTML=html;
+
+    var preco=val('preco');
+    $('preco-novo').textContent=(r.aumento===null)?'—':brl2.format(preco*(1+r.aumento));
+  }
+
+  /* Alerta dos limites do Simples Nacional: faturamento do mês x 12 */
+  var SUB=3600000,LIM=4800000,lastLevel=0,timer=null;
+  function level(a){return a>LIM?2:(a>SUB?1:0)}
+  function checkSimples(){
+    var anual=val('fat')*12,lv=level(anual);
+    if(lv>0&&lv!==lastLevel){
+      $('box').className='box'+(lv===2?' lvl2':'');
+      $('m-kicker').textContent='Alerta do Simples Nacional';
+      if(lv===2){
+        $('m-title').textContent='Esse faturamento ultrapassa o limite do Simples Nacional';
+        $('m-text').textContent='Com '+brl.format(anual)+' por ano na nota, a empresa passa do teto de R$ 4,8 milhões e sai do Simples Nacional. O imposto deixa de ser o DAS e muda toda a conta de preço.';
+      }else{
+        $('m-title').textContent='Esse faturamento ultrapassa o sublimite do Simples Nacional';
+        $('m-text').textContent='Com '+brl.format(anual)+' por ano na nota, a empresa passa do sublimite de R$ 3,6 milhões. Ela continua no Simples, mas o ICMS e o ISS passam a ser recolhidos fora do DAS, pelas regras normais.';
+      }
+      $('m-sub').textContent='Conta: faturamento do mês ('+brl.format(val('fat'))+') multiplicado por 12.';
+      $('modal').hidden=false;
+      $('m-close').focus();
+    }
+    lastLevel=lv;
+  }
+  function closeModal(){$('modal').hidden=true;$('fat').focus()}
+  $('m-close').addEventListener('click',closeModal);
+  $('modal').addEventListener('click',function(e){if(e.target===this)closeModal()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('modal').hidden)closeModal()});
+  $('fat').addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(checkSimples,700)});
+  $('fat').addEventListener('change',function(){clearTimeout(timer);checkSimples()});
+
+  ['fat','merc','com','out','aliq','decl','preco','alvo','meta-margem','meta-reais','meta-alvo'].forEach(function(id){
+    $(id).addEventListener('input',render);$(id).addEventListener('change',render);
+  });
+  render();
+
+  /* Tema claro ou escuro, escolhido pelo cliente */
+  function setMode(m){
+    if(m==='light'){document.documentElement.setAttribute('data-mode','light')}else{document.documentElement.removeAttribute('data-mode')}
+    $('mode').textContent=m==='light'?'Modo escuro':'Modo claro';
+    $('mode').setAttribute('aria-pressed',m==='light'?'true':'false');
+  }
+  var saved=null;try{saved=localStorage.getItem('simulador-modo')}catch(e){}
+  setMode(saved==='light'?'light':'dark');
+  $('mode').addEventListener('click',function(){
+    var m=document.documentElement.getAttribute('data-mode')==='light'?'dark':'light';
+    setMode(m);try{localStorage.setItem('simulador-modo',m)}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
